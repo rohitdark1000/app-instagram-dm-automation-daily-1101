@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>InstaAuto | DM Manager</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap');
+        body { font-family: 'Inter', sans-serif; background: #0f172a; color: #f8fafc; }
+        .glass { background: rgba(30, 41, 59, 0.7); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.1); }
+        .active-tab { border-bottom: 2px solid #38bdf8; color: #38bdf8; }
+    </style>
+</head>
+<body class="min-h-screen p-4 pb-20">
+
+    <div class="max-w-md mx-auto">
+        <header class="mb-6">
+            <h1 class="text-2xl font-bold">InstaAuto</h1>
+            <p class="text-slate-400 text-sm">Daily DM Automation Tracker</p>
+        </header>
+
+        <!-- Stats -->
+        <div class="grid grid-cols-2 gap-4 mb-6">
+            <div class="glass p-4 rounded-2xl">
+                <p class="text-slate-400 text-xs uppercase">Sent Today</p>
+                <p id="sentCount" class="text-2xl font-bold">0</p>
+            </div>
+            <div class="glass p-4 rounded-2xl">
+                <p class="text-slate-400 text-xs uppercase">Goal</p>
+                <p id="goalCount" class="text-2xl font-bold">50</p>
+            </div>
+        </div>
+
+        <!-- Input Section -->
+        <div class="glass p-5 rounded-2xl mb-6">
+            <label class="block text-sm mb-2">Target Username</label>
+            <input type="text" id="targetUser" placeholder="@username" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-3 mb-4 focus:outline-none focus:border-sky-500">
+            <button onclick="addEntry()" class="w-full bg-sky-600 hover:bg-sky-500 py-3 rounded-xl font-semibold transition-all active:scale-95">
+                Log DM Sent
+            </button>
+        </div>
+
+        <!-- History -->
+        <div class="space-y-3">
+            <h2 class="text-sm font-semibold text-slate-400 uppercase tracking-wider">Recent Activity</h2>
+            <div id="historyList" class="space-y-2"></div>
+        </div>
+    </div>
+
+    <script>
+        let state = JSON.parse(localStorage.getItem('instaData')) || {
+            sent: [],
+            goal: 50
+        };
+
+        function updateUI() {
+            const today = new Date().toLocaleDateString();
+            const todaySent = state.sent.filter(item => item.date === today);
+            
+            document.getElementById('sentCount').innerText = todaySent.length;
+            
+            const list = document.getElementById('historyList');
+            list.innerHTML = '';
+            
+            [...state.sent].reverse().forEach((item, index) => {
+                const div = document.createElement('div');
+                div.className = 'glass p-3 rounded-xl flex justify-between items-center text-sm';
+                div.innerHTML = `
+                    <span>${item.user}</span>
+                    <span class="text-slate-500 text-xs">${item.time}</span>
+                `;
+                list.appendChild(div);
+            });
+            
+            localStorage.setItem('instaData', JSON.stringify(state));
+        }
+
+        function addEntry() {
+            const input = document.getElementById('targetUser');
+            if (!input.value) return;
+
+            state.sent.push({
+                user: input.value,
+                date: new Date().toLocaleDateString(),
+                time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+            });
+
+            input.value = '';
+            updateUI();
+        }
+
+        // Reset daily count at midnight
+        const lastReset = localStorage.getItem('lastReset');
+        const today = new Date().toLocaleDateString();
+        if (lastReset !== today) {
+            state.sent = [];
+            localStorage.setItem('lastReset', today);
+        }
+
+        updateUI();
+    </script>
+</body>
+</html>
